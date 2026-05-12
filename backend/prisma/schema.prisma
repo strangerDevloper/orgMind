@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String         @id @default(cuid())
+  email            String         @unique
+  passwordHash     String
+  name             String?
+  plan             Plan           @default(FREE)
+  stripeCustomerId String?
+  stripeSubId      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  organizations    Organization[]
+  usageLogs        UsageLog[]
+}
+
+model Organization {
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id])
+  name            String          @default("My Organization")
+  context         String?
+  canvasState     Json            @default("{}")
+  businessProfile Json            @default("{}")
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  agents          AgentInstance[]
+  activities      Activity[]
+}
+
+model AgentInstance {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agentDefId     String
+  provider       Provider     @default(CLAUDE)
+  byokKey        String?
+  nodePosition   Json
+  chatHistory    Json         @default("[]")
+  messageCount   Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Activity {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type           String
+  agentDefId     String?
+  summary        String
+  payload        Json         @default("{}")
+  createdAt      DateTime     @default(now())
+}
+
+model UsageLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  agentId   String
+  provider  Provider
+  tokens    Int
+  type      String
+  byok      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+enum Plan {
+  FREE
+  PRO
+  TEAM
+  ENTERPRISE
+}
+
+enum Provider {
+  CLAUDE
+  OPENAI
+  GEMINI
+  GROQ
+}
